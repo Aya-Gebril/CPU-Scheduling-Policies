@@ -23,7 +23,6 @@ vector<string> split(const string& input, char delimiter) {
         result.resize(result.size() + 1);
         result[result.size() - 1] = token;
     }
-
     return result;
 }
 void parseAlgorithm(const string& token, Algorithm& alg) {
