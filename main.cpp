@@ -111,51 +111,6 @@ void FCFS()
     }
 }
 
-void SPN()
-{
-    int n = Processes.size();
-    result = vector<string>(n, string(lastInstant, ' '));
-    vector<bool> completed(n, false);
-    int currentTime = 0;
-    while (currentTime < lastInstant)
-    {
-        int exist = -1;
-
-        for (int i = 0; i < n; i++)
-        {
-            if (!completed[i] && Processes[i].arrivalTime <= currentTime)
-            {
-                if (exist == -1 || Processes[i].serviceTime < Processes[exist].serviceTime)
-                {
-                    exist = i;
-                }
-            }
-        }
-        if (exist == -1)
-        {
-            currentTime++;
-            continue;
-        }
-        int finishTime = currentTime + Processes[exist].serviceTime;
-        while (currentTime < finishTime && currentTime < lastInstant)
-        {
-            result[exist][currentTime] = '*';
-            for (int i = 0; i < n; i++)
-            {
-                if (i != exist && !completed[i] && Processes[i].arrivalTime <= currentTime)
-                {
-                    result[i][currentTime] = '.';
-                }
-            }
-            currentTime++;
-        }
-        if (currentTime == finishTime)
-        {
-            completed[exist] = true;
-        }
-    }
-}
-
 void RR(int quantum)
 {
     int n = Processes.size();
@@ -167,7 +122,7 @@ void RR(int quantum)
     {
         remaining[i] = Processes[i].serviceTime;
     }
-    int front, back, currentTime, ncompleted;
+    int front = 0, back = 0, currentTime = 0, ncompleted = 0;
     while (currentTime < lastInstant && ncompleted < n)
     {
         for (int i = 0; i < n; i++)
@@ -222,6 +177,98 @@ void RR(int quantum)
     }
 }
 
+void SPN()
+{
+    int n = Processes.size();
+    result = vector<string>(n, string(lastInstant, ' '));
+    vector<bool> completed(n, false);
+    int currentTime = 0;
+    while (currentTime < lastInstant)
+    {
+        int exist = -1;
+
+        for (int i = 0; i < n; i++)
+        {
+            if (!completed[i] && Processes[i].arrivalTime <= currentTime)
+            {
+                if (exist == -1 || Processes[i].serviceTime < Processes[exist].serviceTime)
+                {
+                    exist = i;
+                }
+            }
+        }
+        if (exist == -1)
+        {
+            currentTime++;
+            continue;
+        }
+        int finishTime = currentTime + Processes[exist].serviceTime;
+        while (currentTime < finishTime && currentTime < lastInstant)
+        {
+            result[exist][currentTime] = '*';
+            for (int i = 0; i < n; i++)
+            {
+                if (i != exist && !completed[i] && Processes[i].arrivalTime <= currentTime)
+                {
+                    result[i][currentTime] = '.';
+                }
+            }
+            currentTime++;
+        }
+        if (currentTime == finishTime)
+        {
+            completed[exist] = true;
+        }
+    }
+}
+
+void SRT()
+{
+    int n = Processes.size();
+    result = vector<string>(n, string(lastInstant, ' '));
+    vector<int> remaining(n);
+    for (int i = 0; i < n; i++)
+    {
+        remaining[i] = Processes[i].serviceTime;
+    }
+    int currentTime = 0;
+    while (currentTime < lastInstant)
+    {
+        int selected = -1;
+        for (int i = 0; i < n; i++)
+        {
+            if (Processes[i].arrivalTime <= currentTime &&
+                remaining[i] > 0)
+            {
+                if (selected == -1 ||
+                    remaining[i] < remaining[selected])
+                {
+                    selected = i;
+                }
+            }
+        }
+
+        if (selected == -1)
+        {
+            currentTime++;
+            continue;
+        }
+
+        result[selected][currentTime] = '*';
+        for (int i = 0; i < n; i++)
+        {
+            if (i != selected &&
+                Processes[i].arrivalTime <= currentTime &&
+                remaining[i] > 0)
+            {
+                result[i][currentTime] = '.';
+            }
+        }
+        remaining[selected]--;
+        currentTime++;
+    }
+}
+
 void FB2i()
 {
     int n = Processes.size();
@@ -230,8 +277,8 @@ void FB2i()
     vector<int> remaining(n);
     vector<int> level(n, 0);
     vector<queue<int>> queues(lastInstant + 1);
-    int currentTime, ncompleted;
-    for (int i = 0; i, n; i++)
+    int currentTime = 0, ncompleted = 0;
+    for (int i = 0; i < n; i++)
     {
         remaining[i] = Processes[i].serviceTime;
     }
@@ -410,7 +457,7 @@ void printResult(string mode, Algorithm algo)
             algoName = "Aging";
             break;
         }
-        cout << algoName << "  ";
+        cout << algoName << "   ";
 
         for (int j = 0; j <= lastInstant; j++)
             cout << j % 10 << " ";
@@ -574,7 +621,7 @@ int main()
             SPN();
             break;
         case 4:
-            //       SRT();
+            SRT();
             break;
         case 5:
             //  HRRN();
