@@ -269,6 +269,67 @@ void SRT()
     }
 }
 
+void HRRN()
+{
+    int n = Processes.size();
+    result = vector<string>(n, string(lastInstant, ' '));
+    vector<bool> completed(n, false);
+    int currentTime = 0;
+
+    while (currentTime < lastInstant)
+    {
+        int selected = -1;
+        double highestRatio = -1;
+
+        for (int i = 0; i < n; i++)
+        {
+            if (!completed[i] &&
+                Processes[i].arrivalTime <= currentTime)
+            {
+                int waitingTime =
+                    currentTime - Processes[i].arrivalTime;
+
+                double ratio =
+                    (double)(waitingTime + Processes[i].serviceTime) / Processes[i].serviceTime;
+
+                if (selected == -1 || ratio > highestRatio)
+                {
+                    highestRatio = ratio;
+                    selected = i;
+                }
+            }
+        }
+        if (selected == -1)
+        {
+            currentTime++;
+            continue;
+        }
+        int finishTime = currentTime + Processes[selected].serviceTime;
+
+        while (currentTime < finishTime &&
+               currentTime < lastInstant)
+        {
+            result[selected][currentTime] = '*';
+
+            for (int i = 0; i < n; i++)
+            {
+                if (i != selected &&
+                    !completed[i] &&
+                    Processes[i].arrivalTime <= currentTime)
+                {
+                    result[i][currentTime] = '.';
+                }
+            }
+
+            currentTime++;
+        }
+        if (currentTime == finishTime)
+        {
+            completed[selected] = true;
+        }
+    }
+}
+
 void FB2i()
 {
     int n = Processes.size();
@@ -457,7 +518,9 @@ void printResult(string mode, Algorithm algo)
             algoName = "Aging";
             break;
         }
-        cout << algoName << "   ";
+        cout << algoName;
+        for (int i = algoName.length(); i < 6; i++)
+            cout << " ";
 
         for (int j = 0; j <= lastInstant; j++)
             cout << j % 10 << " ";
@@ -624,7 +687,8 @@ int main()
             SRT();
             break;
         case 5:
-            //  HRRN();
+            HRRN();
+            break;
         case 6:
             //   FB1();
             break;
