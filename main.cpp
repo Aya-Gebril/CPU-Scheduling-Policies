@@ -330,6 +330,92 @@ void HRRN()
     }
 }
 
+void FB1()
+{
+    int n = Processes.size();
+    result = vector<string>(n, string(lastInstant, ' '));
+    vector<int> remaining(n);
+    vector<int> level(n, 0);
+    vector<bool> added(n, false);
+    vector<queue<int>> queues(lastInstant + 1);
+
+    for (int i = 0; i < n; i++)
+    {
+        remaining[i] = Processes[i].serviceTime;
+    }
+    int currentTime = 0;
+    int completed = 0;
+    int running = -1;
+
+    while (currentTime < lastInstant && completed < n)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            if (!added[i] &&
+                Processes[i].arrivalTime <= currentTime)
+            {
+                queues[0].push(i);
+                added[i] = true;
+            }
+        }
+        bool readyProcess = false;
+
+        for (int i = 0; i < queues.size(); i++)
+        {
+            if (!queues[i].empty())
+            {
+                readyProcess = true;
+                break;
+            }
+        }
+
+        if (running != -1 && readyProcess)
+        {
+            level[running]++;
+            queues[level[running]].push(running);
+            running = -1;
+        }
+
+        if (running == -1)
+        {
+            for (int i = 0; i < queues.size(); i++)
+            {
+                if (!queues[i].empty())
+                {
+                    running = queues[i].front();
+                    queues[i].pop();
+                    break;
+                }
+            }
+        }
+
+        if (running == -1)
+        {
+            currentTime++;
+            continue;
+        }
+        result[running][currentTime] = '*';
+
+        for (int i = 0; i < n; i++)
+        {
+            if (i != running &&
+                added[i] &&
+                remaining[i] > 0)
+            {
+                result[i][currentTime] = '.';
+            }
+        }
+        remaining[running]--;
+        currentTime++;
+
+        if (remaining[running] == 0)
+        {
+            completed++;
+            running = -1;
+        }
+    }
+}
+
 void FB2i()
 {
     int n = Processes.size();
@@ -690,7 +776,7 @@ int main()
             HRRN();
             break;
         case 6:
-            //   FB1();
+            FB1();
             break;
 
         case 7:
