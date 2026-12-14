@@ -12,5 +12,8 @@ write "make" at the terminal  , This compiles main.cpp and creates an executable
 To run this code : 
 run this by writing "./lab6" 
 for example: ./lab6 < input.txt
+####
+GitHub repo link : 
+https://github.com/Aya-Gebril/CPU-Scheduling-Policies
 
 
