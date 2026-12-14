@@ -66,6 +66,9 @@ vector<Process> Processes;
 vector<string> result;
 int lastInstant;
 
+// First Come First Served (FCFS)
+// Executes processes in their arrival order.
+// Each process runs until it finishes.
 void FCFS()
 {
     int n = Processes.size();
@@ -112,6 +115,9 @@ void FCFS()
     }
 }
 
+// Round Robin (RR)
+// Each process gets a fixed time quantum.
+// If it doesn't finish, it is placed at the end of the ready queue.
 void RR(int quantum)
 {
     int n = Processes.size();
@@ -178,6 +184,9 @@ void RR(int quantum)
     }
 }
 
+// Shortest Process Next (SPN)
+// Selects the arrived process with the shortest service time.
+// The selected process runs until completion.
 void SPN()
 {
     int n = Processes.size();
@@ -223,6 +232,9 @@ void SPN()
     }
 }
 
+// Shortest Remaining Time (SRT)
+// Selects the arrived process with the smallest remaining service time.
+// The scheduler can preempt the running process at every time unit.
 void SRT()
 {
     int n = Processes.size();
@@ -270,6 +282,8 @@ void SRT()
     }
 }
 
+// Highest Response Ratio Next (HRRN)
+// Selects the process with the highest response ratio: (Waiting Time + Service Time) / Service Time.
 void HRRN()
 {
     int n = Processes.size();
@@ -331,6 +345,8 @@ void HRRN()
     }
 }
 
+// Feedback Scheduling with a time quantum of 1.
+// Processes move to lower-priority queues after being preempted.
 void FB1()
 {
     int n = Processes.size();
@@ -417,6 +433,8 @@ void FB1()
     }
 }
 
+// Feedback Scheduling with exponentially increasing time quanta.
+// A process receives a quantum of 2^level before being moved to a lower queue.
 void FB2i()
 {
     int n = Processes.size();
@@ -516,6 +534,9 @@ void FB2i()
     }
 }
 
+// Aging Scheduling
+// Increases the priority of waiting processes to prevent starvation.
+// The process with the highest current priority is selected.
 void Aging(int quantum)
 {
     int n = Processes.size();
