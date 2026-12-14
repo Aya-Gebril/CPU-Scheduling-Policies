@@ -4,6 +4,7 @@
 #include <sstream>
 #include <cmath>
 #include <queue>
+#include <deque>
 #include <iomanip>
 using namespace std;
 
@@ -360,7 +361,7 @@ void FB1()
         }
         bool readyProcess = false;
 
-        for (int i = 0; i < queues.size(); i++)
+        for (int i = 0; i < (int)queues.size(); i++)
         {
             if (!queues[i].empty())
             {
@@ -378,7 +379,7 @@ void FB1()
 
         if (running == -1)
         {
-            for (int i = 0; i < queues.size(); i++)
+            for (int i = 0; i < (int)queues.size(); i++)
             {
                 if (!queues[i].empty())
                 {
@@ -420,76 +421,97 @@ void FB2i()
 {
     int n = Processes.size();
     result = vector<string>(n, string(lastInstant, ' '));
+
     vector<bool> added(n, false);
     vector<int> remaining(n);
     vector<int> level(n, 0);
-    vector<queue<int>> queues(lastInstant + 1);
-    int currentTime = 0, ncompleted = 0;
+    vector<int> timeSpent(n, 0);
+
+    vector<deque<int>> queues(lastInstant + 1);
+
+    int currentTime = 0;
+    int ncompleted = 0;
+    int running = -1;
+    int pending = -1;
+
     for (int i = 0; i < n; i++)
     {
         remaining[i] = Processes[i].serviceTime;
     }
+
     while (currentTime < lastInstant && ncompleted < n)
     {
+
         for (int i = 0; i < n; i++)
         {
-            if (!added[i] && Processes[i].arrivalTime <= currentTime)
+            if (!added[i] &&
+                Processes[i].arrivalTime <= currentTime)
             {
-                queues[0].push(i);
+                queues[0].push_back(i);
                 added[i] = true;
             }
         }
-        int selectQueue = -1;
-        for (int i = 0; i < queues.size(); i++)
+        if (pending != -1)
         {
-            if (!queues[i].empty())
+            bool othersWaiting = false;
+            for (int i = 0; i < (int)queues.size(); i++)
             {
-                selectQueue = i;
-                break;
+                if (!queues[i].empty())
+                {
+                    othersWaiting = true;
+                    break;
+                }
+            }
+            if (othersWaiting)
+                level[pending]++;
+            timeSpent[pending] = 0;
+            queues[level[pending]].push_back(pending);
+            pending = -1;
+        }
+        if (running == -1)
+        {
+            for (int i = 0; i < (int)queues.size(); i++)
+            {
+                if (!queues[i].empty())
+                {
+                    running = queues[i].front();
+                    queues[i].pop_front();
+                    break;
+                }
             }
         }
-        if (selectQueue == -1)
+
+        if (running == -1)
         {
             currentTime++;
             continue;
         }
-        int select = queues[selectQueue].front();
-        queues[selectQueue].pop();
-        int quantum = static_cast<int>(pow(2, selectQueue));
-        int timeSpent = 0;
-        while (timeSpent < quantum && remaining[select] > 0 && currentTime < lastInstant)
+
+        result[running][currentTime] = '*';
+
+        for (int i = 0; i < n; i++)
         {
-            result[select][currentTime] = '*';
-            for (int i = 0; i < n; i++)
+            if (i != running &&
+                added[i] &&
+                remaining[i] > 0)
             {
-                if (i != select && added[i] && remaining[i] > 0)
-                {
-                    result[i][currentTime] = '.';
-                }
-            }
-            remaining[select]--;
-            currentTime++;
-            timeSpent++;
-            for (int i = 0; i < n; i++)
-            {
-                if (!added[i] && Processes[i].arrivalTime <= currentTime)
-                {
-                    queues[0].push(i);
-                    added[i] = true;
-                }
+                result[i][currentTime] = '.';
             }
         }
-        if (remaining[select] == 0)
+
+        remaining[running]--;
+        currentTime++;
+        timeSpent[running]++;
+
+        if (remaining[running] == 0)
         {
             ncompleted++;
+            running = -1;
         }
-        else
+        else if (timeSpent[running] == (1 << level[running]))
         {
-            level[select]++;
-            if (level[select] < queues.size())
-            {
-                queues[level[select]].push(select);
-            }
+            pending = running;
+            running = -1;
         }
     }
 }
@@ -498,75 +520,78 @@ void Aging(int quantum)
 {
     int n = Processes.size();
     result = vector<string>(n, string(lastInstant, ' '));
+
     vector<int> currentPriority(n);
+    vector<int> readyOrder(n, 0);
     vector<bool> added(n, false);
+    int orderCount = 0;
+
     for (int i = 0; i < n; i++)
-    {
         currentPriority[i] = Processes[i].priority;
-    }
+
     int currentTime = 0;
     int previous = -1;
+
     while (currentTime < lastInstant)
     {
         for (int i = 0; i < n; i++)
         {
-            if (!added[i] &&
-                Processes[i].arrivalTime <= currentTime)
+            if (!added[i] && Processes[i].arrivalTime <= currentTime)
             {
                 added[i] = true;
+                readyOrder[i] = orderCount++;
             }
         }
+
         if (previous != -1)
-        {
             currentPriority[previous] = Processes[previous].priority;
-        }
+
         for (int i = 0; i < n; i++)
         {
             if (added[i] && i != previous)
-            {
                 currentPriority[i]++;
-            }
         }
+
         int select = -1;
-        for (int step = 0; step < n; step++)
+        for (int i = 0; i < n; i++)
         {
-            int i = (previous + 1 + step) % n;
-            if (added[i])
-            {
-                if (select == -1 ||
-                    currentPriority[i] > currentPriority[select])
-                {
-                    select = i;
-                }
-            }
+            if (added[i] &&
+                (select == -1 ||
+                 currentPriority[i] > currentPriority[select] ||
+                 (currentPriority[i] == currentPriority[select] &&
+                  readyOrder[i] < readyOrder[select])))
+                select = i;
         }
+
         if (select == -1)
         {
             currentTime++;
             continue;
         }
+
         int timeSpent = 0;
         while (timeSpent < quantum && currentTime < lastInstant)
         {
+            for (int i = 0; i < n; i++)
+            {
+                if (!added[i] && Processes[i].arrivalTime <= currentTime)
+                {
+                    added[i] = true;
+                    readyOrder[i] = orderCount++;
+                    currentPriority[i]++; // arrived mid-quantum: ages one extra step
+                }
+            }
+
             result[select][currentTime] = '*';
             for (int i = 0; i < n; i++)
             {
                 if (i != select && added[i])
-                {
                     result[i][currentTime] = '.';
-                }
             }
             currentTime++;
             timeSpent++;
-            for (int i = 0; i < n; i++)
-            {
-                if (!added[i] &&
-                    Processes[i].arrivalTime <= currentTime)
-                {
-                    added[i] = true;
-                }
-            }
         }
+        readyOrder[select] = orderCount++;
         previous = select;
     }
 }
@@ -607,16 +632,13 @@ void printResult(string mode, Algorithm algo)
         cout << algoName;
         for (int i = algoName.length(); i < 6; i++)
             cout << " ";
-
         for (int j = 0; j <= lastInstant; j++)
             cout << j % 10 << " ";
         cout << endl;
-
         for (int j = 0; j < 2 * lastInstant + 8; j++)
             cout << "-";
         cout << endl;
-
-        for (int i = 0; i < Processes.size(); i++)
+        for (int i = 0; i < (int)Processes.size(); i++)
         {
             cout << Processes[i].name << "     ";
 
@@ -643,7 +665,6 @@ void printResult(string mode, Algorithm algo)
         double meanTurnaround = 0.0;
         double meanNormTurn = 0.0;
         string algoName;
-
         switch (algo.id)
         {
         case 1:
@@ -671,7 +692,6 @@ void printResult(string mode, Algorithm algo)
             algoName = "Aging";
             break;
         }
-
         for (int i = 0; i < n; i++)
         {
             finish[i] = 0;
@@ -682,40 +702,33 @@ void printResult(string mode, Algorithm algo)
             }
             turnaround[i] = finish[i] - Processes[i].arrivalTime;
             normTurn[i] = (double)turnaround[i] / Processes[i].serviceTime;
-
             meanTurnaround += turnaround[i];
             meanNormTurn += normTurn[i];
         }
         meanTurnaround /= n;
         meanNormTurn /= n;
-
         cout << algoName << endl;
         cout << "Process    |";
         for (int i = 0; i < n; i++)
             cout << "  " << Processes[i].name << "  |";
         cout << endl;
-
         cout << "Arrival    |";
         for (int i = 0; i < n; i++)
             cout << setw(3) << Processes[i].arrivalTime << "  |";
         cout << endl;
-
         cout << "Service    |";
         for (int i = 0; i < n; i++)
             cout << setw(3) << Processes[i].serviceTime << "  |";
         cout << " Mean|" << endl;
-
         cout << "Finish     |";
         for (int i = 0; i < n; i++)
             cout << setw(3) << finish[i] << "  |";
         cout << "-----|" << endl;
-
         cout << "Turnaround |";
         for (int i = 0; i < n; i++)
             cout << setw(3) << turnaround[i] << "  |";
         cout << fixed << setprecision(2) << setw(5)
              << meanTurnaround << "|" << endl;
-
         cout << "NormTurn   |";
         for (int i = 0; i < n; i++)
         {
@@ -740,7 +753,7 @@ int main()
     getline(cin, algorithmLine);
     vector<string> algorithmTokens = split(algorithmLine, ',');
     vector<Algorithm> algorithms(algorithmTokens.size());
-    for (int i = 0; i < algorithmTokens.size(); i++)
+    for (int i = 0; i < (int)algorithmTokens.size(); i++)
     {
         parseAlgorithm(algorithmTokens[i], algorithms[i]);
     }
@@ -755,14 +768,13 @@ int main()
         getline(cin, line);
         Processes[i] = parseProcess(line, isAging);
     }
-    for (int i = 0; i < algorithms.size(); i++)
+    for (int i = 0; i < (int)algorithms.size(); i++)
     {
         switch (algorithms[i].id)
         {
         case 1:
             FCFS();
             break;
-
         case 2:
             RR(algorithms[i].quantum);
             break;
@@ -785,7 +797,6 @@ int main()
         case 8:
             Aging(algorithms[i].quantum);
             break;
-
         default:
             cout << "Algorithm not found." << endl;
             return 0;
