@@ -8,3 +8,5 @@ $(TARGET): $(SOURCE)
 	$(CXX) $(CXXFLAGS) $(SOURCE) -o $(TARGET)
 clean:
 	rm -f $(TARGET)
+
+.PHONY: all clean
